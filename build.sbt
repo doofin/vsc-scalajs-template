@@ -48,7 +48,9 @@ lazy val root: Project = project
     scalaVersion := mScalaVersion,
     libraryDependencies ++= Seq(
       "org.scalameta" %%% "munit" % "1.0.4" % Test,
-      "com.ecofunctor" %%% "vsc" % "0.1.0-SNAPSHOT"
+      // the published artifact of com.ecofunctor.vsc is modified by jitpack
+      "com.github.doofin" % "vscode-scalajs-hello" % "-SNAPSHOT"
+      // "com.ecofunctor" %%% "vsc" % "0.1.0-SNAPSHOT"
     ),
 
     scalacOptions ++= Seq(
