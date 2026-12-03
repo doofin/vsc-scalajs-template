@@ -4,25 +4,19 @@ import org.scalajs.linker.interface.{ModuleKind, ModuleInitializer, ModuleSplitS
 val mScalaVersion = "3.3.9"
 val munitVersion = "1.0.4"
 val extOutdir = "out" // output directory for the extension
-val vscNpmDependencies = Seq(
+val npmDeps = Seq(
   "@types/vscode" -> "1.96.0",
   "@types/node" -> "16.11.7",
   "@types/node-fetch" -> "2.5.12",
   "@vscode/prompt-tsx" -> "0.3.0-alpha.18",
   "vscode-languageclient" -> "9.0.1"
 )
-// open command in sbt
+
 lazy val launchVSCode = taskKey[Unit]("launch VS Code")
-lazy val prepareExtension = taskKey[Unit]("prepare extension output")
-lazy val packageVsix = taskKey[Unit]("package the extension as a VSIX")
+lazy val prepareExtension = taskKey[Unit]("prepare extension")
+lazy val packageVsix = taskKey[Unit]("package the extension as a vsix")
 
-addCommandAlias("compile", ";fastOptJS")
-addCommandAlias("dev", "~fastOptJS")
-addCommandAlias("fix", ";scalafixEnable;scalafixAll;")
-addCommandAlias("p", "publishLocal")
-addCommandAlias("pkg", "packageVsix")
-addCommandAlias("open", ";fastOptJS;prepareExtension;launchVSCode")
-
+// pure scala code without vscode api
 lazy val scalaPure = project
   .in(file("src/main/scala-pure"))
   .enablePlugins(ScalaJSPlugin)
@@ -30,9 +24,8 @@ lazy val scalaPure = project
     moduleName := "scala-pure",
     organization := "com.ecofunctor",
     scalaVersion := mScalaVersion,
-    Compile / unmanagedSources := Seq(baseDirectory.value / "PioIniParser.scala"),
     Test / unmanagedSourceDirectories := Seq(
-      baseDirectory.value.getParentFile.getParentFile / "test" / "scala-pure"
+      baseDirectory.value.getParentFile.getParentFile / "test"
     ),
     scalacOptions ++= Seq("-Wunused:all"),
     libraryDependencies += "org.scalameta" %%% "munit" % munitVersion % Test
@@ -62,7 +55,7 @@ lazy val root: Project = project
     ),
     // VS Code host tests run via npm; pure Scala tests run in scalaPure.
     Test / test := {},
-    Compile / npmDependencies ++= vscNpmDependencies,
+    Compile / npmDependencies ++= npmDeps,
 
     stIgnore ++= List(),
     packageVsix := {
@@ -76,42 +69,10 @@ lazy val root: Project = project
         sys.error(s"Command failed ($exitCode): ${command.mkString(" ")}")
       }
     },
-    prepareExtension := {
-      val extensionBundle = (Compile / fastOptJS).value.data
-      val base = baseDirectory.value
-      val log = streams.value.log
-      val output = base / extOutdir
-
-      IO.createDirectory(output / "server")
-      IO.createDirectory(output / "test")
-      IO.copyFile(base / "package.json", output / "package.json")
-      IO.copyFile(extensionBundle, output / "extension.js")
-      val sourceMap = file(extensionBundle.getPath + ".map")
-      if (sourceMap.exists) {
-        IO.copyFile(sourceMap, output / "extension.js.map")
-      }
-      IO.copyFile(base / "src" / "res" / "server.js", output / "server" / "server.js")
-      mLog(s"Copied server.js to output directory: ${output.getAbsolutePath}")
-
-      def run(command: Seq[String]): Unit = {
-        val exitCode = Process(command, base).!(log)
-        if (exitCode != 0) sys.error(s"Command failed ($exitCode): ${command.mkString(" ")}")
-      }
-
-      run(Seq("npm", "pkg", "set", "main=./extension", "--prefix", output.getAbsolutePath))
-      run(
-        Seq(
-          "npm",
-          "install",
-          "--prefix",
-          output.getAbsolutePath,
-          "--no-audit",
-          "--no-fund"
-        )
-      )
-    },
+    prepareExtension := prepareExtensionTask().value,
     launchVSCode := openVSCodeTask().value
   )
+
 lazy val integrationTest = project
   .in(file("integrationTest"))
   .enablePlugins(ScalaJSPlugin)
@@ -131,6 +92,42 @@ lazy val integrationTest = project
     libraryDependencies += "org.scalameta" %%% "munit" % "1.0.4"
   )
 
+def prepareExtensionTask(): Def.Initialize[Task[Unit]] =
+  Def.task[Unit] {
+    val extensionBundle = (Compile / fastOptJS).value.data
+    val base = baseDirectory.value
+    val log = streams.value.log
+    val output = base / extOutdir
+
+    IO.createDirectory(output / "server")
+    IO.createDirectory(output / "test")
+    IO.copyFile(base / "package.json", output / "package.json")
+    IO.copyFile(extensionBundle, output / "extension.js")
+    val sourceMap = file(extensionBundle.getPath + ".map")
+    if (sourceMap.exists) {
+      IO.copyFile(sourceMap, output / "extension.js.map")
+    }
+    IO.copyFile(base / "src" / "res" / "server.js", output / "server" / "server.js")
+    mLog(s"[prepareExtension] Copied server.js to dir: ${output.getAbsolutePath}")
+
+    def run(command: Seq[String]): Unit = {
+      val exitCode = Process(command, base).!(log)
+      if (exitCode != 0) sys.error(s"Command failed ($exitCode): ${command.mkString(" ")}")
+    }
+
+    run(Seq("npm", "pkg", "set", "main=./extension", "--prefix", output.getAbsolutePath))
+    run(
+      Seq(
+        "npm",
+        "install",
+        "--prefix",
+        output.getAbsolutePath,
+        "--no-audit",
+        "--no-fund"
+      )
+    )
+  }
+
 def openVSCodeTask(openVscode: Boolean = true): Def.Initialize[Task[Unit]] =
   Def
     .task[Unit] {
@@ -146,7 +143,14 @@ def openVSCodeTask(openVscode: Boolean = true): Def.Initialize[Task[Unit]] =
       ()
     }
 
-def mLog(message: String): Unit = println(s"\u001b[33m[log] ${message}\u001b[0m")
+def mLog(message: String): Unit = println(s"\u001b[32m[vsc scala] ${message}\u001b[0m")
+
+addCommandAlias("compile", ";fastOptJS")
+addCommandAlias("dev", "~fastOptJS")
+addCommandAlias("fix", ";scalafixEnable;scalafixAll;")
+addCommandAlias("p", "publishLocal")
+addCommandAlias("pkg", "packageVsix")
+addCommandAlias("open", ";fastOptJS;prepareExtension;launchVSCode")
 
 /* lazy val installDependencies = Def.task[Unit] {
   val base = (ThisProject / baseDirectory).value

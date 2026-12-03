@@ -1,9 +1,12 @@
 package vscextension
 
 import munit.FunSuite
+
 import PioIniParser.*
 
-class PioIniSectionParserSuite extends FunSuite {
+/** an example test suite for the PioIniParser, without involving VS Code APIs
+  */
+class PioParserSuite extends FunSuite {
   test("extracts PlatformIO and environment sections with section boundaries") {
     val text = """[platformio]
 default_envs = blackpill_f401ce

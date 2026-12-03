@@ -1,17 +1,17 @@
 package vscextension
+import scala.scalajs.js
 
 import typings.vscode.mod as vscode
-import com.ecofunctor.vsc.facade.vscodeUtils.consoleLog
-
-import scala.scalajs.js
-import Mocha.*
+import com.ecofunctor.vsc.facade.vscodeUtils.*
+import com.ecofunctor.vsc.inteTestUtils.*
+import com.ecofunctor.vsc.inteTestUtils.MochaTest.*
 
 import IntegrationTestMain.thisExtension
 
 /** The main entry for integration test, via Mocha framework. Munit tests are also supported but
   * require additional setup
   */
-object basicTest1 {
+object commandsTest1 {
   def test1(): Unit = {
     suite("mocha scala.js integration suite") { () =>
       test("mocha test 1: hello world command exists") { () =>

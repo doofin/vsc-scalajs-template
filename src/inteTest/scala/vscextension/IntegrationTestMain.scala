@@ -7,7 +7,7 @@ import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 import typings.vscode.mod as vscode
 
-import Mocha.*
+import com.ecofunctor.vsc.inteTestUtils.MochaTest.*
 
 /** The main entry for integration test, via Mocha framework. Munit tests are also supported but
   * require additional setup
@@ -23,7 +23,7 @@ object IntegrationTestMain {
       test("dummy test") { () => js.Promise.resolve(()) }
     }
 
-    basicTest1.test1()
+    commandsTest1.test1()
 
     // integration tests for Munit. put your Munit test suites here
     Seq(
