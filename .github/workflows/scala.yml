@@ -11,13 +11,22 @@ jobs:
     name: Build and Run
     strategy:
       matrix:
-        java-version: [17]
+        java-version: [25]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout current branch (full)
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install npm dependencies
+        run: npm ci
 
       - name: Setup Java
         uses: actions/setup-java@v4
