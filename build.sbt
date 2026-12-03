@@ -4,6 +4,7 @@ import org.scalajs.linker.interface.{ModuleKind, ModuleInitializer, ModuleSplitS
 val mScalaVersion = "3.3.9"
 val munitVersion = "1.0.4"
 val extOutdir = "out" // output directory for the extension
+resolvers += "jitpack" at "https://jitpack.io"
 val npmDeps = Seq(
   "@types/vscode" -> "1.96.0",
   "@types/node" -> "16.11.7",
